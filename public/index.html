@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPIntel</title>
+    <style>
+        :root {
+            --bg: #05070a;
+            --surface: #0d1117;
+            --accent: #58a6ff;
+            --accent-glow: rgba(88, 166, 255, 0.15);
+            --border: #30363d;
+            --text-main: #c9d1d9;
+            --text-dim: #8b949e;
+            --danger: #f85149;
+            --success: #3fb950;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+            background: var(--bg);
+            background-image: radial-gradient(circle at 50% -20%, #161b22 0%, var(--bg) 80%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin-top: 40px;
+        }
+
+        .header {
+            text-align: left;
+            margin-bottom: 40px;
+            padding-left: 10px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .header h1 {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: var(--text-dim);
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .search-box {
+            background: var(--surface);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-group input {
+            flex: 1;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--accent);
+            padding: 16px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            border-radius: 8px;
+        }
+
+        .input-group button {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0 25px;
+            font-weight: 800;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .input-group button:hover {
+            filter: brightness(1.2);
+            transform: translateY(-1px);
+        }
+
+        .results {
+            display: none;
+            gap: 12px;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .results.show {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: #444c56;
+        }
+
+        .col-3 { grid-column: span 3; }
+        .col-2 { grid-column: span 2; }
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+
+        .label {
+            font-size: 10px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .label::before {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            display: inline-block;
+        }
+
+        .value {
+            font-size: 15px;
+            color: #f0f6fc;
+            word-break: break-all;
+        }
+
+        .threat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            border: 1px solid transparent;
+        }
+
+        .threat-high { border-color: var(--danger); color: var(--danger); background: rgba(248, 81, 73, 0.1); }
+        .threat-low { border-color: var(--success); color: var(--success); background: rgba(63, 185, 80, 0.1); }
+
+        .flags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .flag {
+            font-size: 11px;
+            padding: 4px 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        .flag.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        @media (max-width: 600px) {
+            .results.show { grid-template-columns: 1fr; }
+            .col-2, .col-3, .col-4, .col-6 { grid-column: span 1; }
+            .input-group { flex-direction: column; }
+            .input-group button { padding: 16px; }
+            .header { border-left-width: 2px; }
+        }
+
+        .footer {
+            margin-top: auto;
+            padding: 40px 0;
+            text-align: center;
+            width: 100%;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .footer b { color: var(--accent); }
+
+        .loading-bar {
+            height: 2px;
+            width: 0%;
+            background: var(--accent);
+            position: fixed;
+            top: 0;
+            left: 0;
+            transition: width 0.4s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="loading-bar" id="loader"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>IPIntel<span style="color:var(--accent)">.</span></h1>
+            <p>// OSINT IP ANALYSIS TERMINAL v2.0</p>
+        </div>
+
+        <div class="search-box">
+            <div class="input-group">
+                <input type="text" id="ipInput" placeholder="Enter target IP address..." spellcheck="false">
+                <button id="lookupBtn">EXECUTE_SCAN</button>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="card col-6">
+                <div class="threat-header">
+                    <div class="label">Target Address</div>
+                    <span id="threatBadge" class="badge"></span>
+                </div>
+                <div class="value" id="resultIp" style="font-size: 24px; font-weight: bold;"></div>
+            </div>
+
+            <div class="card col-3">
+                <div class="label">Country</div>
+                <div class="value" id="country"></div>
+            </div>
+            <div class="card col-3">
+                <div class="label">City / Region</div>
+                <div class="value" id="cityRegion"></div>
+            </div>
+
+            <div class="card col-4">
+                <div class="label">Internet Service Provider</div>
+                <div class="value" id="isp"></div>
+            </div>
+            <div class="card col-2">
+                <div class="label">ASN</div>
+                <div class="value" id="asn"></div>
+            </div>
+
+            <div class="card col-6">
+                <div class="label">Security Flags</div>
+                <div class="flags">
+                    <span class="flag" id="vpnFlag">VPN</span>
+                    <span class="flag" id="proxyFlag">PROXY</span>
+                    <span class="flag" id="hostingFlag">DATACENTER</span>
+                    <span class="flag" id="mobileFlag">MOBILE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>IDENTIFIED BY <b>HIMANSHU</b> &copy; 2026</p>
+    </div>
+
+    <script>
+        const lookupBtn = document.getElementById('lookupBtn');
+        const loader = document.getElementById('loader');
+
+        async function lookup() {
+            const ip = document.getElementById('ipInput').value.trim();
+            if(!ip) return;
+
+            loader.style.width = '70%';
+            lookupBtn.innerText = 'SCANNING...';
+            
+            try {
+                const response = await fetch('/api/lookup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ip })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    renderData(data);
+                }
+            } catch (e) {
+                alert("Scan failed. Check console.");
+            } finally {
+                loader.style.width = '0%';
+                lookupBtn.innerText = 'EXECUTE_SCAN';
+            }
+        }
+
+        function renderData(data) {
+            const res = document.getElementById('results');
+            res.classList.add('show');
+            
+            document.getElementById('resultIp').innerText = data.ip;
+            document.getElementById('country').innerText = `${data.country} (${data.countryCode})`;
+            document.getElementById('cityRegion').innerText = `${data.city}, ${data.region}`;
+            document.getElementById('isp').innerText = data.isp;
+            document.getElementById('asn').innerText = data.as;
+
+            const badge = document.getElementById('threatBadge');
+            badge.innerText = data.threatLevel.toUpperCase() + ' RISK';
+            badge.className = 'badge ' + (data.threatLevel === 'High' ? 'threat-high' : 'threat-low');
+
+            const setFlag = (id, active) => {
+                document.getElementById(id).className = active ? 'flag active' : 'flag';
+            };
+            setFlag('vpnFlag', data.isVpn);
+            setFlag('proxyFlag', data.isProxy);
+            setFlag('hostingFlag', data.isHosting);
+            setFlag('mobileFlag', data.isMobile);
+
+            if(window.innerWidth < 600) res.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        lookupBtn.addEventListener('click', lookup);
+        document.getElementById('ipInput').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') lookup();
+        });
+    </script>
+</body>
+</html>
