@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/lookup", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/public/index.html" }
+  ]
+}

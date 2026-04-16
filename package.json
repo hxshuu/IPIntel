@@ -1,0 +1,9 @@
+{
+  "name": "ipintel",
+  "version": "1.0.0",
+  "description": "IP Intelligence Tool - Lookup IP to get location, ISP, threat level, VPN detection",
+  "main": "index.js",
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}
